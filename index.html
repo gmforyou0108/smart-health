@@ -216,7 +216,7 @@ renderDailyReport();
 
 // 알림
 async function showNotification(title, options) {
-  await navigator.serviceWorker.register("sw.js");
+  await navigator.serviceWorker.register("Sw.js");
   const registration = await navigator.serviceWorker.ready;
   await registration.showNotification(title, options);
 }
@@ -352,6 +352,46 @@ function processLine(line) {
 
 window.addEventListener("resize", resizeChart);
 window.addEventListener("load", () => { resizeChart(); updateNotificationUI(); });
+</script>
+<style>
+:root[data-theme="light"]{color-scheme:light;--bg:#EEF1F6;--card:#fff;--inner:#F4F6FA;--line:#E3E7EF;--text:#141B2D;--sub:#667085;--accent:#3652E0;--temp:#F0526B;--hum:#0C93D6;--ok:#0E9F6E;--warn:#C27C0E}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0E121B;--card:#171C28;--inner:#1F2533;--line:#2A3142;--text:#F1F4FA;--sub:#98A2B8;--accent:#5B74F5;--temp:#FF7A8E;--hum:#4CC3F5;--ok:#3DD6A0;--warn:#F5B942}
+h1{margin-right:auto}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+#themeBtn{border:0;border-radius:99px;padding:6px 12px;background:var(--card);color:var(--text);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
+</style>
+<script>
+(() => {
+  const root = document.documentElement;
+  const btn = document.createElement("button");
+  btn.id = "themeBtn";
+  document.getElementById("badge").before(btn);
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    btn.textContent = theme === "dark" ? "☀️ 라이트" : "🌙 다크";
+  }
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch (e) {}
+  setTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  btn.addEventListener("click", () => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("theme", next); } catch (e) {}
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setTheme(next);
+      return;
+    }
+    // 버튼 위치에서 새 테마가 원형으로 퍼지는 효과
+    const r = btn.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.startViewTransition(() => setTheme(next)).ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+        { duration: 700, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
+      );
+    }).catch(() => {});
+  });
+})();
 </script>
 </body>
 </html>
