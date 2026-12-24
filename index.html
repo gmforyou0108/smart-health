@@ -107,6 +107,7 @@ let rx = null, rainbowOn = false;
 function showRainbow(on) {
   rainbowOn = on;
   $("rainbowBtn").setAttribute("aria-pressed", on);
+  document.body.classList.toggle("rainbow", on);
 }
 $("rainbowBtn").addEventListener("click", async () => {
   if (!rx) { connection.textContent = "먼저 ESP32를 연결해 주세요."; return; }
@@ -321,7 +322,7 @@ connectBtn.addEventListener("click", async () => {
     setOnline(true);
   } catch (error) {
     console.error("BLE 연결 오류:", error);
-    connection.textContent = "연결 실패";
+    connection.textContent = "연결 실패: " + error.name;
     connectBtn.textContent = "📡 다시 연결";
     connectBtn.disabled = false;
   }
@@ -377,6 +378,10 @@ window.addEventListener("load", () => { resizeChart(); updateNotificationUI(); }
 :root[data-theme="light"]{color-scheme:light;--bg:#EEF1F6;--card:#fff;--inner:#F4F6FA;--line:#E3E7EF;--text:#141B2D;--sub:#667085;--accent:#3652E0;--temp:#F0526B;--hum:#0C93D6;--ok:#0E9F6E;--warn:#C27C0E}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0E121B;--card:#171C28;--inner:#1F2533;--line:#2A3142;--text:#F1F4FA;--sub:#98A2B8;--accent:#5B74F5;--temp:#FF7A8E;--hum:#4CC3F5;--ok:#3DD6A0;--warn:#F5B942}
 h1{margin-right:auto;font-size:21px;white-space:nowrap}
+body.rainbow{background:linear-gradient(135deg,#ff9a9a,#ffc78a,#fff08a,#a5eba0,#94d4ff,#b4b0ff,#e6aaff,#ff9a9a);background-size:400% 400%;min-height:100vh;animation:rainbow 8s linear infinite}
+:root[data-theme="dark"] body.rainbow{background-image:linear-gradient(135deg,#7a1f2b,#7a4a12,#6b5f0c,#17603a,#11527a,#35307a,#631f70,#7a1f2b)}
+body.rainbow footer{color:var(--text)}
+@keyframes rainbow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 header{gap:6px}
 #rainbowBtn{border:2px solid transparent;border-radius:99px;padding:3px 9px;background:var(--card);font-size:14px;cursor:pointer}
 #rainbowBtn[aria-pressed="true"]{border-color:transparent;background:linear-gradient(90deg,#f66,#fc3,#3c9,#39f,#a6f)}
