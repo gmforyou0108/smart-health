@@ -64,6 +64,7 @@ footer{text-align:center;font-size:11px;color:var(--sub);padding-top:12px}
 <body>
 <div class="container">
 <header><h1>실내 환경 관리</h1>
+  <button id="rainbowBtn" aria-label="무지개 모드" aria-pressed="false">🌈</button>
   <div class="connection-status" id="badge"><span class="status-dot"></span><span id="badgeText">OFFLINE</span></div></header>
 <div class="card">
   <div class="control-grid">
@@ -102,6 +103,21 @@ const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 const decoder = new TextDecoder();
 const connectBtn = $("connectBtn"), connection = $("connection"), notificationBtn = $("notificationBtn"), notificationStatus = $("notificationStatus");
+let rx = null, rainbowOn = false;
+function showRainbow(on) {
+  rainbowOn = on;
+  $("rainbowBtn").setAttribute("aria-pressed", on);
+}
+$("rainbowBtn").addEventListener("click", async () => {
+  if (!rx) { connection.textContent = "먼저 ESP32를 연결해 주세요."; return; }
+  try {
+    await rx.writeValue(new TextEncoder().encode("RAINBOW:" + (rainbowOn ? 0 : 1)));
+    showRainbow(!rainbowOn);
+  } catch (error) {
+    connection.textContent = "무지개 명령 전송 실패";
+    console.error(error);
+  }
+});
 let device = null, receivedText = "", previousStatus = null;
 let currentTemp = null, currentHum = null, currentStatus = null, frameCompleted = false;
 
@@ -275,6 +291,8 @@ function setOnline(online) {
 
 function disconnected() {
   setOnline(false);
+  rx = null;
+  showRainbow(false);
   connection.textContent = "연결 끊어짐";
   connectBtn.textContent = "🔄 다시 연결";
   connectBtn.disabled = false;
@@ -294,6 +312,7 @@ connectBtn.addEventListener("click", async () => {
     const service = await server.getPrimaryService(SERVICE_UUID);
     const tx = await service.getCharacteristic(TX_UUID);
     await tx.startNotifications();
+    rx = await service.getCharacteristic("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
     tx.addEventListener("characteristicvaluechanged", receiveData);
     receivedText = "";
     previousStatus = null;
@@ -357,7 +376,10 @@ window.addEventListener("load", () => { resizeChart(); updateNotificationUI(); }
 <style>
 :root[data-theme="light"]{color-scheme:light;--bg:#EEF1F6;--card:#fff;--inner:#F4F6FA;--line:#E3E7EF;--text:#141B2D;--sub:#667085;--accent:#3652E0;--temp:#F0526B;--hum:#0C93D6;--ok:#0E9F6E;--warn:#C27C0E}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0E121B;--card:#171C28;--inner:#1F2533;--line:#2A3142;--text:#F1F4FA;--sub:#98A2B8;--accent:#5B74F5;--temp:#FF7A8E;--hum:#4CC3F5;--ok:#3DD6A0;--warn:#F5B942}
-h1{margin-right:auto}
+h1{margin-right:auto;font-size:21px;white-space:nowrap}
+header{gap:6px}
+#rainbowBtn{border:2px solid transparent;border-radius:99px;padding:3px 9px;background:var(--card);font-size:14px;cursor:pointer}
+#rainbowBtn[aria-pressed="true"]{border-color:transparent;background:linear-gradient(90deg,#f66,#fc3,#3c9,#39f,#a6f)}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 #themeBtn{border:0;border-radius:99px;padding:6px 12px;background:var(--card);color:var(--text);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
 </style>
